@@ -1,0 +1,26 @@
+# Local runtime / personal deployment config
+docker-compose.yml
+.env
+data/
+movies/
+
+# Encrypted secrets & local state
+*.enc
+secret.key
+settings.json
+downloads.json
+live_streams.json
+*.part
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

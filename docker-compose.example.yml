@@ -1,0 +1,24 @@
+services:
+  jellyfin-seedr:
+    build: .
+    container_name: jellyfin-seedr
+    user: "1000:1000"
+    ports:
+      - "8787:8787"
+    environment:
+      - DATA_DIR=/data
+      - MOVIES_DIR=/movies
+      - JELLYFIN_URL=http://jellyfin:8096
+      - STREAM_BASE_URL=http://jellyfin-seedr:8787
+      - TZ=UTC
+    volumes:
+      - /path/to/jellyfin-seedr-config:/data
+      - /path/to/jellyfin/media/Movies:/movies
+    networks:
+      - jellyfin_network
+    restart: unless-stopped
+
+networks:
+  jellyfin_network:
+    external: true
+    name: YOUR_JELLYFIN_DOCKER_NETWORK
