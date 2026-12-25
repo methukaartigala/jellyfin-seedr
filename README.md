@@ -90,7 +90,31 @@ python -m unittest discover -s tests -v
 node --check static/jellyfin-seedr.js
 ```
 
+## Smart TV & Mobile Apps (Native C# Jellyfin Plugin)
+
+Native Jellyfin TV and mobile apps (Android TV, Google TV, Roku, Apple TV, Samsung Tizen, LG webOS) do not execute injected Web JS. The **`Seedr Smart TV`** C# plugin intercepts Jellyfin's backend search API (`/Items`, `/Search/Hints`) so missing movies appear natively inside the TV app as **`[Live Watch]`** and **`[Download & Watch]`** cards (or a single card with version selection), with poster proxying and Range-seeking stream playback (`/SeedrPlugin/Stream/{id}`).
+
+### Install the Plugin via Repository Manifest
+
+1. Ensure the `jellyfin-seedr` Docker bridge is running on the same Docker network as Jellyfin.
+2. Open **Jellyfin Dashboard → Plugins → Repositories → `+`** and add:
+   - **Name:** `Seedr Smart TV`
+   - **URL:** `https://raw.githubusercontent.com/methukaartigala/jellyfin-seedr/main/manifest.json`
+3. Refresh the catalog (**Dashboard → Scheduled Tasks → Update Plugins → Run** or restart Jellyfin).
+4. Go to **Plugins → Available**, install **Seedr Smart TV**, and **restart Jellyfin**.
+5. Open **Dashboard → Plugins → Seedr Smart TV**, verify the **Bridge URL** (default `http://jellyfin-seedr:8787`), and click **Test Bridge Connection**.
+
+> **Tip for Jellyfin Web users:** If you also use `JavaScript Injector` on Jellyfin Web, uncheck **Also include results in Jellyfin Web** in the plugin settings to avoid showing duplicate results in the browser.
+
+### Building the Plugin from Source
+
+No local .NET SDK required (builds with Docker):
+
+```bash
+docker run --rm -v "$(pwd)/plugin/Jellyfin.Plugin.Seedr:/src" -w /src \
+  mcr.microsoft.com/dotnet/sdk:9.0 dotnet publish -c Release -o /src/dist
+```
+
 ## Notes
 
-- **Mobile / Smart TV apps:** Jellyfin's native TV/mobile apps do not execute injected Web JS, so this integration targets Jellyfin Web / desktop clients.
 - **Disclaimer:** Only download or stream content you have the right to access. You are responsible for how you use this tool.

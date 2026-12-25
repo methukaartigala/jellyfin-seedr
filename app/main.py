@@ -238,6 +238,14 @@ async def list_downloads():
     return [j.model_dump() for j in state.downloader.list_jobs()]
 
 
+@app.get("/api/downloads/{job_id}")
+async def get_download(job_id: str):
+    job = state.downloader.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Download job not found")
+    return job.model_dump()
+
+
 @app.post("/api/downloads")
 async def start_download(req: ActionRequest):
     if not state.seedr.has_active_session():
@@ -289,6 +297,14 @@ async def delete_download(job_id: str):
 @app.get("/api/live")
 async def list_live():
     return [s.model_dump() for s in state.live.list_streams()]
+
+
+@app.get("/api/live/{stream_id}")
+async def get_live(stream_id: str):
+    entry = state.live.get_stream(stream_id)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Live stream not found")
+    return entry.model_dump()
 
 
 @app.post("/api/live")

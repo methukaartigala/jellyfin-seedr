@@ -24,3 +24,10 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# .NET plugin build artifacts
+plugin/**/bin/
+plugin/**/obj/
+plugin/**/dist/
+plugin/release/
+

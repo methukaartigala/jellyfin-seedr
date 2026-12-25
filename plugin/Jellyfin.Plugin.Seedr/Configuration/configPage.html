@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Seedr Smart TV</title>
+</head>
+<body>
+  <div id="SeedrConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+      <div class="content-primary">
+        <form id="SeedrConfigForm">
+          <div class="sectionTitleContainer flex align-items-center">
+            <h2 class="sectionTitle">Seedr Smart TV</h2>
+          </div>
+          <p class="fieldDescription">
+            Adds YTS / fallback search results, <strong>Live Watch</strong>, and <strong>Download &amp; Watch</strong>
+            directly into Jellyfin's backend API so Smart TVs (Android TV, Roku, Apple TV, Tizen, webOS) and mobile apps can search and play them natively.
+          </p>
+
+          <div class="inputContainer">
+            <label class="inputLabel inputLabelUnfocused" for="BridgeUrl">Jellyfin Seedr Bridge URL</label>
+            <input id="BridgeUrl" name="BridgeUrl" type="text" is="emby-input" placeholder="http://jellyfin-seedr:8787" />
+            <div class="fieldDescription">Internal URL reachable from Jellyfin (default: http://jellyfin-seedr:8787).</div>
+          </div>
+
+          <div class="checkboxContainer checkboxContainer-withDescription">
+            <label class="emby-checkbox-label">
+              <input id="EnableSearchInjection" name="EnableSearchInjection" type="checkbox" is="emby-checkbox" />
+              <span>Enable backend search injection (Smart TVs &amp; mobile)</span>
+            </label>
+          </div>
+
+          <div class="checkboxContainer checkboxContainer-withDescription">
+            <label class="emby-checkbox-label">
+              <input id="IncludeInWebClient" name="IncludeInWebClient" type="checkbox" is="emby-checkbox" />
+              <span>Also include results in Jellyfin Web (turn off if using JavaScript Injector to avoid duplicates)</span>
+            </label>
+          </div>
+
+          <div class="checkboxContainer checkboxContainer-withDescription">
+            <label class="emby-checkbox-label">
+              <input id="PreferUnder2Gb" name="PreferUnder2Gb" type="checkbox" is="emby-checkbox" />
+              <span>Prefer releases under 2 GB (Seedr free limit)</span>
+            </label>
+          </div>
+
+          <div class="selectContainer">
+            <label class="selectLabel" for="SearchResultMode">Search Result Mode</label>
+            <select id="SearchResultMode" name="SearchResultMode" is="emby-select" class="emby-select-withcolor emby-select">
+              <option value="TwoCards">Two Cards: [Live Watch] and [Download &amp; Watch] (best for all Smart TVs)</option>
+              <option value="SingleCard">Single Card with Version Selector</option>
+            </select>
+          </div>
+
+          <div class="inputContainer">
+            <label class="inputLabel inputLabelUnfocused" for="MaxExternalResults">Max Online Movies per Search</label>
+            <input id="MaxExternalResults" name="MaxExternalResults" type="number" min="1" max="25" is="emby-input" />
+          </div>
+
+          <div class="inputContainer">
+            <label class="inputLabel inputLabelUnfocused" for="LiveWaitSeconds">Live Watch Wait Timeout (seconds)</label>
+            <input id="LiveWaitSeconds" name="LiveWaitSeconds" type="number" min="5" max="60" is="emby-input" />
+            <div class="fieldDescription">How long Jellyfin waits for Seedr cloud caching before returning a retry message (keep ≤ 25s for TV players).</div>
+          </div>
+
+          <div style="display:flex;gap:12px;align-items:center;margin-top:16px;">
+            <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+              <span>Save</span>
+            </button>
+            <button is="emby-button" type="button" id="SeedrTestBtn" class="raised emby-button">
+              <span>Test Bridge Connection</span>
+            </button>
+          </div>
+          <div id="SeedrTestResult" class="fieldDescription" style="margin-top:10px;"></div>
+        </form>
+      </div>
+    </div>
+
+    <script type="text/javascript">
+      (function () {
+        var pluginId = "a7c4e891-3f2b-4d6e-9b18-5c0f2d7e8a41";
+
+        function loadConfig(page) {
+          Dashboard.showLoadingMsg();
+          ApiClient.getPluginConfiguration(pluginId).then(function (cfg) {
+            page.querySelector("#BridgeUrl").value = cfg.BridgeUrl || "http://jellyfin-seedr:8787";
+            page.querySelector("#EnableSearchInjection").checked = cfg.EnableSearchInjection !== false;
+            page.querySelector("#IncludeInWebClient").checked = cfg.IncludeInWebClient !== false;
+            page.querySelector("#PreferUnder2Gb").checked = cfg.PreferUnder2Gb !== false;
+            page.querySelector("#SearchResultMode").value = cfg.SearchResultMode || "TwoCards";
+            page.querySelector("#MaxExternalResults").value = cfg.MaxExternalResults || 8;
+            page.querySelector("#LiveWaitSeconds").value = cfg.LiveWaitSeconds || 25;
+            Dashboard.hideLoadingMsg();
+          });
+        }
+
+        document.querySelector("#SeedrConfigPage").addEventListener("pageshow", function () {
+          loadConfig(this);
+        });
+
+        document.querySelector("#SeedrTestBtn").addEventListener("click", function () {
+          var out = document.querySelector("#SeedrTestResult");
+          out.textContent = "Testing connection...";
+          ApiClient.fetch({ url: ApiClient.getUrl("SeedrPlugin/Health"), type: "GET", dataType: "json" })
+            .then(function (res) {
+              out.textContent = res.ok ? "Connected to bridge: " + res.detail : "Bridge error: " + res.detail;
+            })
+            .catch(function (err) {
+              out.textContent = "Could not reach bridge: " + (err && err.status ? "HTTP " + err.status : err);
+            });
+        });
+
+        document.querySelector("#SeedrConfigForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var page = document.querySelector("#SeedrConfigPage");
+          Dashboard.showLoadingMsg();
+          ApiClient.getPluginConfiguration(pluginId).then(function (cfg) {
+            cfg.BridgeUrl = page.querySelector("#BridgeUrl").value.trim();
+            cfg.EnableSearchInjection = page.querySelector("#EnableSearchInjection").checked;
+            cfg.IncludeInWebClient = page.querySelector("#IncludeInWebClient").checked;
+            cfg.PreferUnder2Gb = page.querySelector("#PreferUnder2Gb").checked;
+            cfg.SearchResultMode = page.querySelector("#SearchResultMode").value;
+            cfg.MaxExternalResults = parseInt(page.querySelector("#MaxExternalResults").value, 10) || 8;
+            cfg.LiveWaitSeconds = parseInt(page.querySelector("#LiveWaitSeconds").value, 10) || 25;
+            ApiClient.updatePluginConfiguration(pluginId, cfg).then(function (result) {
+              Dashboard.processPluginConfigurationUpdateResult(result);
+            });
+          });
+        });
+      })();
+    </script>
+  </div>
+</body>
+</html>
